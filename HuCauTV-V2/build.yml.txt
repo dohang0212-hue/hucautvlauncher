@@ -1,0 +1,38 @@
+name: Build APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Giai nen ma nguon
+        run: |
+          unzip -q -o HuCauTV-v2.zip -d v2
+          find . -name mrt6-video.mp4 -not -path "./v2/*" -exec cp {} v2/app/src/main/assets/www/ \;
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "8.9"
+          cache-disabled: true
+      - run: gradle :app:assembleDebug --no-daemon
+        working-directory: v2
+      - name: Gom file APK
+        run: |
+          mkdir -p "$RUNNER_TEMP/apk"
+          find v2 -type f -path "*outputs/apk/*" -name "*.apk" -exec cp {} "$RUNNER_TEMP/apk/HuCauTV-v2.apk" \;
+          ls -l "$RUNNER_TEMP/apk"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: HuCauTV-apk
+          path: ${{ runner.temp }}/apk/*.apk
+          if-no-files-found: error
